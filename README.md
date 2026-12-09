@@ -4,7 +4,7 @@ This folder has two teaching tools. They explain how LOFAR changes visibilities 
 
 ## Watch the animation
 
-[![Still from the animation: how LOFAR makes an image](animation/poster.jpg)](animation/lofar_imaging.mp4)
+https://github.com/user-attachments/assets/588c86ad-a7e3-4e6c-8aaf-65ccc76e287c
 
 Select the picture to play the video (2 min 36 s, no sound). GitHub opens it in its own player.
 
