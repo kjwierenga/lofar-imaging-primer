@@ -2,6 +2,12 @@
 
 This folder has two teaching tools. They explain how LOFAR changes visibilities into a radio image. Use them to prepare an audience for a talk.
 
+## Watch the animation
+
+[![Still from the animation: how LOFAR makes an image](animation/poster.jpg)](animation/lofar_imaging.mp4)
+
+Select the picture to play the video (2 min 36 s, no sound). GitHub opens it in its own player.
+
 ## Contents
 
 | File | What it is |
