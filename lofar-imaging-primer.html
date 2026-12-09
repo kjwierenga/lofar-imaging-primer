@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOFAR Imaging Primer</title>
+<meta name="claude:search" content="An explainer for people who attend a talk on LOFAR, the low-frequency radio telescope. It shows the pipeline from antenna signals to a radio image as eight clickable steps, then offers an interactive simulator. A short animation introduces the steps. You change the sky, the stations, observing time, weighting, noise and CLEAN iterations, and watch the (u,v) coverage, dirty beam, dirty image and cleaned image update. Also known as a radio interferometry or aperture synthesis demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: cool paper-and-ink page, signal-orange accent, teal for secondary marks.
+   Layout: pipeline as three grouped columns, then a sticky control column beside a 3x2 grid of instrument screens. */
+:root{
+  --bg:#f2f5f8; --surface:#ffffff; --ink:#0f1b2a; --muted:#4d5d6e; --line:#d3dbe3;
+  --accent:#c2410c; --accent-soft:#fde8da; --teal:#0e7490; --screen:#091019;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace; --sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1520; --surface:#132130; --ink:#e5edf5; --muted:#94a5b7; --line:#263a4f;
+    --accent:#ff9a62; --accent-soft:#3a2518; --teal:#5cc4dd; --screen:#060b11; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1520; --surface:#132130; --ink:#e5edf5; --muted:#94a5b7; --line:#263a4f;
+  --accent:#ff9a62; --accent-soft:#3a2518; --teal:#5cc4dd; --screen:#060b11; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+header{padding:40px 0 8px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.08;margin:0 0 14px;letter-spacing:-.015em;text-wrap:balance}
+.lede{max-width:64ch;color:var(--muted);font-size:18px;margin:0}
+section{padding:30px 0 12px}
+h2{font-size:26px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* pipeline */
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+.group{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.group + .group::before{content:'→';position:absolute;left:-24px;top:50%;transform:translateY(-50%);color:var(--muted);font:600 18px var(--mono)}
+.group h3{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+.step{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:inherit;cursor:pointer;position:relative}
+.step + .step{margin-top:24px}
+.step + .step::before{content:'↓';position:absolute;left:50%;top:-22px;transform:translateX(-50%);color:var(--muted);font:600 14px var(--mono)}
+.step:hover{border-color:var(--muted)}
+.step[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.step .n{font:600 12px var(--mono);color:var(--accent);margin-right:6px}
+.step .t{font-weight:600}
+.step .o{display:block;font:12px var(--mono);color:var(--muted);margin-top:2px}
+.step .demo{float:right;font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--teal);border:1px solid var(--teal);border-radius:99px;padding:0 7px;margin-top:2px}
+.detail{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:8px 28px}
+.detail h3{margin:0 0 6px;font-size:20px;grid-column:1/-1}
+.detail p{margin:0 0 8px;max-width:62ch}
+.meta{display:grid;gap:8px;align-content:start;font-size:14px}
+.meta dt{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.meta dd{margin:0 0 4px}
+.link{background:none;border:0;padding:0;color:var(--teal);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.loop{margin-top:14px;border:1px dashed var(--teal);border-radius:8px;padding:12px 16px;display:flex;gap:14px;align-items:flex-start}
+.loop b{font:600 22px var(--mono);color:var(--teal);line-height:1.2}
+.loop p{margin:0;max-width:80ch}
+
+/* lab */
+.lab{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.controls{position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.controls h3{margin:0 0 12px;font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.field{display:grid;gap:4px;margin-bottom:13px;border:0;padding:0;min-width:0}
+.field label,.field legend{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;padding:0}
+.field output{font:13px var(--mono);color:var(--accent);font-weight:400}
+.field .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+select{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{flex:1;font-weight:400;justify-content:center;padding:6px 4px;cursor:pointer;font-size:13px;background:var(--bg)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked + span{color:var(--accent);font-weight:600}
+.seg label:has(input:checked){background:var(--accent-soft)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.row{display:flex;gap:8px;align-items:center}
+.play{border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:6px;padding:3px 10px;font:600 13px var(--mono);cursor:pointer;white-space:nowrap}
+.play:hover{background:var(--accent-soft)}
+.stats{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font:12px var(--mono)}
+.stats dt{color:var(--muted)} .stats dd{margin:0;text-align:right}
+.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px}
+.panel{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;scroll-margin-top:12px}
+.panel header{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0}
+.panel h4{margin:0;font-size:15px}
+.badge{background:none;border:1px solid var(--line);border-radius:99px;color:var(--muted);font:600 11px var(--mono);padding:1px 8px;cursor:pointer;white-space:nowrap}
+.badge:hover{border-color:var(--accent);color:var(--accent)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--screen);border-radius:6px}
+canvas.crisp{image-rendering:pixelated}
+figcaption{font-size:13px;color:var(--muted);line-height:1.4}
+.axis{font:11px var(--mono);color:var(--muted);display:flex;justify-content:space-between;margin-top:-4px}
+
+/* film */
+.film{margin:18px 0 0;max-width:960px}
+.film video{display:block;width:100%;aspect-ratio:16/9;background:var(--screen);border:1px solid var(--line);border-radius:10px}
+.film figcaption{margin-top:8px;font-size:14px;color:var(--muted)}
+.making{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--muted);font-size:15px}
+.making a{color:var(--teal)}
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:10px 0 48px}
+.notes h3{font-size:18px;margin:0 0 8px}
+.notes ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.notes a{color:var(--teal)}
+
+@media (max-width:980px){
+  .lab{grid-template-columns:1fr}
+  .controls{position:static}
+  .detail{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .groups{grid-template-columns:1fr;gap:34px}
+  .group + .group::before{content:'↓';left:50%;top:-30px;transform:translateX(-50%)}
+  .notes{grid-template-columns:1fr}
+}
+@media (max-width:560px){ .panels{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <p class="eyebrow">LOFAR · radio interferometry</p>
+  <h1>How a LOFAR image is made</h1>
+  <p class="lede">A LOFAR image is not a photograph. It is the Fourier transform of correlations between pairs of stations. Click the eight steps to see the pipeline. Then change the settings in the simulator and watch the image change.</p>
+  <figure class="film">
+    <video controls preload="metadata" playsinline poster="animation/poster.jpg" src="animation/lofar_imaging.mp4" aria-label="Animation: how LOFAR makes an image"></video>
+    <figcaption>Watch first: a 2 min 36 s animation of the whole process. It has no sound. The captions explain each step.</figcaption>
+  </figure>
+</header>
+
+<section id="pipeline" aria-labelledby="h-pipe">
+  <h2 id="h-pipe">1. The pipeline</h2>
+  <p class="sub">Select a step for details. Steps with the “in demo” mark have a screen in the simulator below.</p>
+  <div class="groups" id="groups"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+  <div class="loop"><b aria-hidden="true">↺</b><p><strong>Self-calibration.</strong> The CLEAN model is a better sky model than the first one. Use it to calibrate again, then make a new image. Repeat this several times. Each loop reduces the errors. Large LOFAR surveys, for example LoTSS, add direction-dependent calibration to this loop.</p></div>
+</section>
+
+<section id="lab" aria-labelledby="h-lab">
+  <h2 id="h-lab">2. Try it</h2>
+  <p class="sub">The simulator makes the visibilities for a model sky, then runs steps 6 to 8 on them. Everything runs in your browser.</p>
+  <div class="lab">
+    <form class="controls" onsubmit="return false" aria-label="Simulator settings">
+      <h3>Settings</h3>
+      <div class="field"><label for="sky">Sky model</label>
+        <select id="sky"><option value="rg">Radio galaxy</option><option value="pts">Point sources</option><option value="halo">Extended halo + compact</option></select></div>
+      <fieldset class="field"><legend>Stations</legend>
+        <div class="seg"><label><input type="radio" name="array" value="core"><span>Core (24)</span></label><label><input type="radio" name="array" value="all" checked><span>Core + remote (38)</span></label></div></fieldset>
+      <div class="field"><label for="hours">Observing time <output id="hours-out"></output></label>
+        <div class="row"><input id="hours" type="range" min="0.1" max="12" step="0.1" value="4"><button type="button" class="play" id="play">▶ Play</button></div></div>
+      <div class="field"><label for="dec">Declination <output id="dec-out"></output></label>
+        <input id="dec" type="range" min="10" max="85" step="1" value="50"></div>
+      <div class="field"><label for="bw">Bandwidth <output id="bw-out"></output></label>
+        <input id="bw" type="range" min="0" max="48" step="4" value="24"></div>
+      <div class="field"><label for="robust">Weighting <output id="robust-out"></output></label>
+        <input id="robust" type="range" min="-2" max="2" step="0.1" value="0"><div class="ends"><span>uniform: sharper</span><span>natural: quieter</span></div></div>
+      <div class="field"><label for="noise">Noise <output id="noise-out"></output></label>
+        <input id="noise" type="range" min="0" max="100" step="1" value="15"></div>
+      <div class="field"><label for="phase">Station phase errors <output id="phase-out"></output></label>
+        <input id="phase" type="range" min="0" max="60" step="1" value="0"><div class="ends"><span>calibrated</span><span>not calibrated</span></div></div>
+      <div class="field"><label for="iters">CLEAN iterations <output id="iters-out"></output></label>
+        <input id="iters" type="range" min="0" max="1000" step="10" value="300"></div>
+      <dl class="stats" id="stats"></dl>
+    </form>
+
+    <div class="panels">
+      <figure class="panel" id="p-stations"><header><h4>Stations</h4><button class="badge" data-step="2" type="button">Step 2</button></header>
+        <canvas id="c-stations" width="384" height="384" role="img" aria-label="Map of station positions"></canvas>
+        <figcaption>Station positions, simplified. Every pair of stations is one baseline.</figcaption></figure>
+      <figure class="panel" id="p-uv"><header><h4>(u,v) coverage</h4><button class="badge" data-step="3" type="button">Step 3</button></header>
+        <canvas id="c-uv" class="crisp" width="128" height="128" role="img" aria-label="Coverage of the u,v plane"></canvas>
+        <div class="axis" id="uv-axis"></div>
+        <figcaption>Each lit cell holds measured visibilities. Earth rotation draws arcs. More bandwidth stretches the arcs into bands.</figcaption></figure>
+      <figure class="panel" id="p-beam"><header><h4>Dirty beam</h4><button class="badge" data-step="7" type="button">Step 7</button></header>
+        <canvas id="c-beam" width="128" height="128" role="img" aria-label="Dirty beam"></canvas>
+        <figcaption>The response to one point source. Gaps in the (u,v) plane make side lobes. The stretch shows them.</figcaption></figure>
+      <figure class="panel" id="p-truth"><header><h4>True sky</h4><button class="badge" data-step="1" type="button">Step 1</button></header>
+        <canvas id="c-truth" width="128" height="128" role="img" aria-label="Model sky"></canvas>
+        <figcaption>The sky model. The telescope never sees this directly. Its brightness scale differs from the next two images.</figcaption></figure>
+      <figure class="panel" id="p-dirty"><header><h4>Dirty image</h4><button class="badge" data-step="7" type="button">Step 7</button></header>
+        <canvas id="c-dirty" width="128" height="128" role="img" aria-label="Dirty image"></canvas>
+        <figcaption>The true sky convolved with the dirty beam. Bright sources have ripples around them.</figcaption></figure>
+      <figure class="panel" id="p-clean"><header><h4>After CLEAN</h4><button class="badge" data-step="8" type="button">Step 8</button></header>
+        <canvas id="c-clean" width="128" height="128" role="img" aria-label="Cleaned image"></canvas>
+        <figcaption>Model components convolved with the clean beam, plus the residual. The circle is the clean beam.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="notes" aria-label="Notes and sources">
+  <div>
+    <h3>What the simulator simplifies</h3>
+    <ul>
+      <li>The station layout is made up. It is LOFAR-like, not the real map. The remote stations are closer than in reality.</li>
+      <li>The sky is flat. There is no w-term and no station beam.</li>
+      <li>Gridding uses the nearest cell. Real imagers use convolution kernels or IDG.</li>
+      <li>CLEAN is the Högbom version with one major cycle. The clean beam is circular.</li>
+      <li>Phase errors are random for each station and time step. Real ionosphere errors vary smoothly.</li>
+      <li>Flagging and real calibration are not simulated.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Read more</h3>
+    <ul>
+      <li><a href="https://www.astron.nl/lofarschool2021/Documents/T3_Wide_fielf_imaging.pdf">LOFAR School 2021: wide-field imaging</a></li>
+      <li><a href="https://www.astron.nl/lofarschool2016/Documents/Wednesday/Offringa.pdf">LOFAR School 2016: Offringa on WSClean</a></li>
+      <li><a href="https://arxiv.org/abs/2102.09238">LoLSS I: survey description and pipeline</a></li>
+      <li><a href="https://arxiv.org/abs/1211.0228">A graphical tool for demonstrating radio interferometry</a></li>
+    </ul>
+  </div>
+</section>
+<p class="making">How Claude helped to make this page and the animation: <a href="MAKING_OF.md">MAKING_OF.md</a><br>© 2026 Netherlands eScience Center. Code: MIT. Text and video: CC BY 4.0. <a href="LICENSE.md">Licence details</a></p>
+</div>
+<script>
+/* ---------- Imaging core: no DOM code here ---------- */
+const Core = (function () {
+  'use strict';
+  const N = 128, H = N / 2, PIX = 5;            // image size, centre index, pixel size in arcsec
+  const C = 299792458, ARC = 206264.806;
+  const DU = ARC / (N * PIX);                    // size of one (u,v) cell in wavelengths
+  const LAT = 52.9 * Math.PI / 180;
+  const MAXT = 96, MAXCH = 8;
+
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+
+  /* Simplified LOFAR-like layout, in km: 24 core + 14 remote stations */
+  const stations = [];
+  (function () {
+    const r = rng(7);
+    while (stations.length < 24) { const x = gauss(r) * 0.75, y = gauss(r) * 0.75; if (Math.hypot(x, y) < 2.2) stations.push({ x, y, core: true }); }
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.399963 + 0.4, d = 3.5 + 12.5 * Math.pow(i / 13, 1.15) * (0.9 + 0.2 * r());
+      stations.push({ x: d * Math.cos(a), y: d * Math.sin(a), core: false });
+    }
+  })();
+
+  const phaseNoise = new Float32Array(38 * MAXT);
+  (function () { const r = rng(11); for (let i = 0; i < phaseNoise.length; i++) phaseNoise[i] = gauss(r); })();
+
+  /* Sky models: x, y in arcsec, S = flux in Jy, s = size (sigma, arcsec; 0 = point) */
+  const SKIES = {
+    rg: { name: 'Radio galaxy', src: [
+      { x: 0, y: 0, S: 1.0, s: 0 }, { x: -120, y: 18, S: 12, s: 26 }, { x: 135, y: -12, S: 9, s: 22 },
+      { x: -240, y: -190, S: 1.5, s: 0 }, { x: 210, y: 215, S: 0.8, s: 0 }, { x: -60, y: 230, S: 0.5, s: 0 }] },
+    pts: { name: 'Point sources', src: [
+      { x: -200, y: 150, S: 3, s: 0 }, { x: -90, y: -60, S: 2, s: 0 }, { x: 30, y: 40, S: 1.2, s: 0 }, { x: 120, y: -140, S: 1.8, s: 0 },
+      { x: 210, y: 100, S: 0.7, s: 0 }, { x: -230, y: -210, S: 1, s: 0 }, { x: 60, y: -230, S: 0.6, s: 0 }] },
+    halo: { name: 'Extended halo + compact', src: [
+      { x: -20, y: 10, S: 25, s: 70 }, { x: 110, y: -80, S: 7, s: 30 }, { x: -180, y: -150, S: 1.5, s: 0 },
+      { x: 150, y: 150, S: 1, s: 0 }, { x: -100, y: 160, S: 0.8, s: 0 }, { x: 40, y: -30, S: 0.7, s: 0 }] }
+  };
+
+  /* ----- FFT (positive exponent, N = 128) ----- */
+  const rev = new Uint8Array(N), cosT = new Float64Array(N / 2), sinT = new Float64Array(N / 2);
+  for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < 7; b++) r |= ((i >> b) & 1) << (6 - b); rev[i] = r; }
+  for (let k = 0; k < N / 2; k++) { cosT[k] = Math.cos(2 * Math.PI * k / N); sinT[k] = Math.sin(2 * Math.PI * k / N); }
+  function fft(re, im) {
+    for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= N; size <<= 1) {
+      const half = size >> 1, step = N / size;
+      for (let i = 0; i < N; i += size) for (let j = 0; j < half; j++) {
+        const k = j * step, wr = cosT[k], wi = sinT[k], a = i + j, b = a + half;
+        const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+  }
+  const tr = new Float64Array(N), ti = new Float64Array(N);
+  function fft2(re, im) {
+    for (let y = 0; y < N; y++) { const o = y * N; for (let x = 0; x < N; x++) { tr[x] = re[o + x]; ti[x] = im[o + x]; } fft(tr, ti); for (let x = 0; x < N; x++) { re[o + x] = tr[x]; im[o + x] = ti[x]; } }
+    for (let x = 0; x < N; x++) { for (let y = 0; y < N; y++) { tr[y] = re[y * N + x]; ti[y] = im[y * N + x]; } fft(tr, ti); for (let y = 0; y < N; y++) { re[y * N + x] = tr[y]; im[y * N + x] = ti[y]; } }
+  }
+  /* centred layout <-> FFT layout (a shift by N/2 works both ways) */
+  function toFFT(a) { const o = new Float64Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) o[((y + H) % N) * N + (x + H) % N] = a[y * N + x]; return o; }
+  function toCentre(a, scale) { const o = new Float64Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) o[y * N + x] = a[((y + H) % N) * N + (x + H) % N] * scale; return o; }
+
+  const MAXS = 703 * MAXT * MAXCH;
+  const sCell = new Int32Array(MAXS), sP = new Uint8Array(MAXS), sQ = new Uint8Array(MAXS), sT = new Uint8Array(MAXS);
+
+  function compute(st) {
+    const nSt = st.array === 'core' ? 24 : 38;
+    const base = [];
+    for (let p = 0; p < nSt; p++) for (let q = p + 1; q < nSt; q++)
+      base.push({ p, q, e: (stations[q].x - stations[p].x) * 1000, n: (stations[q].y - stations[p].y) * 1000 });
+    const nT = Math.max(2, Math.min(MAXT, Math.ceil(st.hours * 6)));
+    const nF = st.bw > 0 ? MAXCH : 1, freqs = [];
+    for (let i = 0; i < nF; i++) freqs.push(144e6 + (nF > 1 ? (i / (nF - 1) - 0.5) * st.bw * 1e6 : 0));
+    const sinL = Math.sin(LAT), cosL = Math.cos(LAT), dec = st.dec * Math.PI / 180, sD = Math.sin(dec), cD = Math.cos(dec);
+
+    /* 1. Where does each baseline sample the (u,v) plane? */
+    const cnt = new Float64Array(N * N);
+    let M = 0;
+    for (let t = 0; t < nT; t++) {
+      const Hh = (t / (nT - 1) - 0.5) * st.hours * 15 * Math.PI / 180, sH = Math.sin(Hh), cH = Math.cos(Hh);
+      for (let b = 0; b < base.length; b++) {
+        const bl = base[b], X = -bl.n * sinL, Y = bl.e, Z = bl.n * cosL;
+        const u = sH * X + cH * Y, v = -sD * cH * X + sD * sH * Y + cD * Z;
+        for (let f = 0; f < nF; f++) {
+          const k = freqs[f] / C / DU, ku = Math.round(u * k), kv = Math.round(v * k);
+          if (ku > H - 1 || ku < 1 - H || kv > H - 1 || kv < 1 - H || (ku === 0 && kv === 0)) continue;
+          const c = (kv + H) * N + ku + H;
+          cnt[c]++; cnt[(H - kv) * N + H - ku]++;
+          sCell[M] = c; sP[M] = bl.p; sQ[M] = bl.q; sT[M] = t; M++;
+        }
+      }
+    }
+
+    /* 2. Model visibility in every occupied cell: Fourier transform of the sky */
+    const src = SKIES[st.sky].src.map(s => ({ x: s.x / PIX, y: s.y / PIX, S: s.S, g: 2 * Math.PI * Math.PI * (s.s / PIX) * (s.s / PIX) / (N * N) }));
+    const Vre = new Float64Array(N * N), Vim = new Float64Array(N * N);
+    let S1 = 0, S2 = 0, filled = 0;
+    for (let c = 0; c < N * N; c++) {
+      const n = cnt[c]; if (!n) continue;
+      filled++; S1 += n; S2 += n * n;
+      const ku = c % N - H, kv = ((c / N) | 0) - H, q2 = ku * ku + kv * kv;
+      let re = 0, im = 0;
+      for (let i = 0; i < src.length; i++) {
+        const s = src[i], amp = s.S * (s.g ? Math.exp(-s.g * q2) : 1), a = -2 * Math.PI * (ku * s.x + kv * s.y) / N;
+        re += amp * Math.cos(a); im += amp * Math.sin(a);
+      }
+      Vre[c] = re; Vim[c] = im;
+    }
+
+    /* 3. Weights (Briggs robust parameter) and gridding */
+    const f2 = S1 ? Math.pow(5 * Math.pow(10, -st.robust), 2) / (S2 / S1) : 0;
+    const Gre = new Float64Array(N * N), Gim = new Float64Array(N * N), Gw = new Float64Array(N * N);
+    const sigV = 150 * Math.pow(st.noise / 100, 2), sigP = st.phase * Math.PI / 180, r = rng(5);
+    for (let i = 0; i < M; i++) {
+      const c = sCell[i], ku = c % N - H, kv = ((c / N) | 0) - H, m = (H - kv) * N + H - ku;
+      let re = Vre[c], im = Vim[c];
+      if (sigP) {
+        const d = sigP * (phaseNoise[sP[i] * MAXT + sT[i]] - phaseNoise[sQ[i] * MAXT + sT[i]]), cd = Math.cos(d), sd = Math.sin(d);
+        const a = re * cd - im * sd; im = re * sd + im * cd; re = a;
+      }
+      if (sigV) { re += sigV * gauss(r); im += sigV * gauss(r); }
+      const w = 1 / (1 + cnt[c] * f2);
+      Gre[c] += w * re; Gim[c] += w * im; Gw[c] += w;
+      Gre[m] += w * re; Gim[m] -= w * im; Gw[m] += w;
+    }
+    let sumW = 0; for (let c = 0; c < N * N; c++) sumW += Gw[c];
+
+    /* 4. Inverse FFT: dirty image and dirty beam */
+    const ar = toFFT(Gre), ai = toFFT(Gim), br = toFFT(Gw), bi = new Float64Array(N * N);
+    fft2(ar, ai); fft2(br, bi);
+    const sc = sumW ? 1 / sumW : 0;
+    const dirty = toCentre(ar, sc), beam = toCentre(br, sc);
+
+    /* Beam size: area above half maximum around the centre */
+    const seen = new Uint8Array(N * N), stack = [H * N + H]; seen[H * N + H] = 1; let area = 0;
+    while (stack.length) {
+      const c = stack.pop(); area++;
+      const x = c % N, y = (c / N) | 0, nb = [x > 0 ? c - 1 : -1, x < N - 1 ? c + 1 : -1, y > 0 ? c - N : -1, y < N - 1 ? c + N : -1];
+      for (const q of nb) if (q >= 0 && !seen[q] && beam[q] >= 0.5) { seen[q] = 1; stack.push(q); }
+    }
+    const fwhm = Math.max(1.5, 2 * Math.sqrt(area / Math.PI));
+    return { cnt, dirty, beam, fwhm, fwhmArcsec: fwhm * PIX, nSt, nBase: base.length, M: M * 2, filled, nT, nF };
+  }
+
+  /* Hogbom CLEAN, then restore with a circular Gaussian clean beam */
+  function clean(dirty, beam, iters, fwhm, gain) {
+    gain = gain || 0.15;
+    const res = Float64Array.from(dirty), model = new Float64Array(N * N);
+    for (let it = 0; it < iters; it++) {
+      let pk = 0, pi = 0;
+      for (let i = 0; i < N * N; i++) { const a = Math.abs(res[i]); if (a > pk) { pk = a; pi = i; } }
+      if (!pk) break;
+      const px = pi % N, py = (pi / N) | 0, amt = gain * res[pi];
+      model[pi] += amt;
+      for (let y = 0; y < N; y++) {
+        const by = y - py + H; if (by < 0 || by >= N) continue;
+        for (let x = 0; x < N; x++) { const bx = x - px + H; if (bx < 0 || bx >= N) continue; res[y * N + x] -= amt * beam[by * N + bx]; }
+      }
+    }
+    const out = Float64Array.from(res), sg = fwhm / 2.3548, R = Math.ceil(3 * sg) + 1;
+    let nComp = 0;
+    for (let i = 0; i < N * N; i++) {
+      const a = model[i]; if (!a) continue; nComp++;
+      const px = i % N, py = (i / N) | 0;
+      for (let y = Math.max(0, py - R); y <= Math.min(N - 1, py + R); y++) for (let x = Math.max(0, px - R); x <= Math.min(N - 1, px + R); x++) {
+        const d2 = (x - px) * (x - px) + (y - py) * (y - py); out[y * N + x] += a * Math.exp(-d2 / (2 * sg * sg));
+      }
+    }
+    return { restored: out, nComp };
+  }
+
+  /* The sky itself, drawn at the image resolution (for display only) */
+  function truth(key) {
+    const o = new Float64Array(N * N);
+    for (const s of SKIES[key].src) {
+      const sp = Math.sqrt(Math.pow(s.s / PIX, 2) + 0.9 * 0.9), cx = H + s.x / PIX, cy = H + s.y / PIX, pk = s.S / (2 * Math.PI * sp * sp), R = Math.ceil(3.5 * sp);
+      for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(N - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(N - 1, Math.ceil(cx + R)); x++)
+        o[y * N + x] += pk * Math.exp(-((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (2 * sp * sp));
+    }
+    return o;
+  }
+
+  return { N, H, PIX, DU, stations, SKIES, compute, clean, truth };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+/* ---------- Page code ---------- */
+(function () {
+  'use strict';
+  const { N, H, PIX, stations } = Core;
+  const $ = id => document.getElementById(id);
+
+  const STEPS = [
+    { g: 0, name: 'Sky signal', out: 'radio waves', demo: 'p-truth', demoName: 'True sky',
+      tools: 'none', body: [
+        'Radio waves from the sky reach the LOFAR antennas. The waves are very weak. Each direction on the sky sends its own wave.',
+        'LOFAR must separate these directions later. The image is the map of how bright each direction is.'] },
+    { g: 0, name: 'Stations', out: 'one signal per station', demo: 'p-stations', demoName: 'Stations',
+      tools: 'LBA and HBA antennas', body: [
+        'LOFAR has 24 core stations and 14 remote stations in the Netherlands. More stations are in other European countries. Each station has many antennas.',
+        'The station adds the antenna signals with small time delays. This is beamforming. The result is one signal per station, pointed at one part of the sky.',
+        'A long distance between two stations gives fine detail in the image.'] },
+    { g: 0, name: 'Correlator', out: 'visibilities', demo: 'p-uv', demoName: '(u,v) coverage',
+      tools: 'COBALT; Measurement Set files', body: [
+        'The correlator multiplies the signals of each pair of stations. It averages the result over a short time and a narrow frequency band. One pair is one baseline. 38 stations give 703 baselines.',
+        'Each result is one complex number: a visibility. One visibility is one Fourier component of the sky image.',
+        'A short baseline sees large structures. A long baseline sees small details. The Earth rotates, so each baseline draws an arc in the (u,v) plane.'] },
+    { g: 1, name: 'RFI flagging', out: 'visibilities + flags', demo: null,
+      tools: 'AOFlagger', body: [
+        'Radio and TV transmitters and other man-made sources add bad data. This is radio frequency interference (RFI).',
+        'AOFlagger finds the bad visibilities and marks them with a flag. All later steps ignore flagged data.'] },
+    { g: 1, name: 'Calibration', out: 'corrected visibilities', demo: 'p-dirty', demoName: 'Dirty image (use the phase error slider)',
+      tools: 'DP3; LINC pipeline', body: [
+        'The instrument and the atmosphere change the signals. Examples are station gain, clock error, beam shape and the ionosphere. At low frequency the ionosphere is the main problem.',
+        'Calibration compares the data with a model of the sky. It solves for the errors and removes them.',
+        'Many LOFAR images also need direction-dependent calibration, because the errors are different in each direction.'] },
+    { g: 2, name: 'Gridding', out: 'regular (u,v) grid', demo: 'p-uv', demoName: '(u,v) coverage (use the weighting slider)',
+      tools: 'WSClean (w-stacking, IDG)', body: [
+        'The FFT needs data on a regular grid. The (u,v) points are not regular. Gridding adds each visibility to a grid cell and gives it a weight.',
+        'Natural weights give low noise. Uniform weights give a sharper beam. Briggs weights give a mix of both.',
+        'LOFAR has a wide field of view. The imager must also correct the w-term and the station beam. WSClean does this with w-stacking or Image Domain Gridding (IDG).'] },
+    { g: 2, name: 'Fourier transform', out: 'dirty image + dirty beam', demo: 'p-dirty', demoName: 'Dirty image',
+      tools: 'WSClean (FFT)', body: [
+        'The inverse FFT of the gridded visibilities gives the dirty image. The same FFT of the weights gives the dirty beam, also called the point spread function (PSF).',
+        'The dirty image is the true sky convolved with the dirty beam. Gaps in the (u,v) plane make side lobes in the beam. Bright sources then show ripples around them.'] },
+    { g: 2, name: 'CLEAN', out: 'clean image + model', demo: 'p-clean', demoName: 'After CLEAN',
+      tools: 'WSClean (multi-scale CLEAN)', body: [
+        'CLEAN removes the effect of the beam. It finds the brightest pixel and subtracts a small part of the dirty beam there. It saves the removed flux as a model component. It repeats this many times.',
+        'At the end, CLEAN replaces each component by a small Gaussian: the clean beam. It adds the remaining residual image.',
+        'WSClean repeats the whole cycle. In each major cycle it predicts the model visibilities and subtracts them from the data. This reduces gridding errors. Multi-scale CLEAN helps with extended emission.'] }
+  ];
+  const GROUPS = ['At the telescope', 'Clean the data', 'Make the image'];
+
+  /* ----- pipeline diagram ----- */
+  const gEl = $('groups');
+  GROUPS.forEach((gn, gi) => {
+    const box = document.createElement('div'); box.className = 'group';
+    const h = document.createElement('h3'); h.textContent = gn; box.appendChild(h);
+    STEPS.forEach((s, i) => {
+      if (s.g !== gi) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'step'; b.dataset.i = i; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = (s.demo ? '<span class="demo">in demo</span>' : '') + '<span class="n">' + (i + 1) + '</span><span class="t">' + s.name + '</span><span class="o">→ ' + s.out + '</span>';
+      b.addEventListener('click', () => selectStep(i));
+      box.appendChild(b);
+    });
+    gEl.appendChild(box);
+  });
+  function selectStep(i) {
+    const s = STEPS[i];
+    document.querySelectorAll('.step').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
+    let html = '<h3>' + (i + 1) + '. ' + s.name + '</h3><div>' + s.body.map(p => '<p>' + p + '</p>').join('') + '</div>' +
+      '<dl class="meta"><div><dt>Output</dt><dd>' + s.out + '</dd></div><div><dt>Software</dt><dd>' + s.tools + '</dd></div>' +
+      '<div><dt>In the simulator</dt><dd>' + (s.demo ? '<button type="button" class="link" id="goDemo">' + s.demoName + ' ↓</button>' : 'Not simulated.') + '</dd></div></dl>';
+    $('detail').innerHTML = html;
+    const go = $('goDemo'); if (go) go.addEventListener('click', () => $(s.demo).scrollIntoView({ block: 'center' }));
+  }
+  document.querySelectorAll('.badge').forEach(b => b.addEventListener('click', () => { selectStep(+b.dataset.step - 1); $('pipeline').scrollIntoView(); }));
+  selectStep(2);
+
+  /* ----- colour map (inferno-like) ----- */
+  const LUT = (function () {
+    const st = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]], o = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) { const x = i / 255 * (st.length - 1), k = Math.min(st.length - 2, Math.floor(x)), f = x - k; for (let c = 0; c < 3; c++) o[i * 3 + c] = st[k][c] + (st[k + 1][c] - st[k][c]) * f; }
+    return o;
+  })();
+  function paint(id, arr, vmin, vmax, gamma) {
+    const ctx = $(id).getContext('2d'), img = ctx.createImageData(N, N), d = img.data, inv = 1 / (vmax - vmin || 1);
+    for (let row = 0; row < N; row++) {
+      const s = (N - 1 - row) * N;
+      for (let x = 0; x < N; x++) {
+        let v = (arr[s + x] - vmin) * inv; v = v < 0 ? 0 : v > 1 ? 1 : v; if (gamma !== 1) v = Math.pow(v, gamma);
+        const li = ((v * 255 + 0.5) | 0) * 3, p = (row * N + x) * 4;
+        d[p] = LUT[li]; d[p + 1] = LUT[li + 1]; d[p + 2] = LUT[li + 2]; d[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0); return ctx;
+  }
+
+  /* ----- state and controls ----- */
+  const state = { sky: 'rg', array: 'all', hours: 4, dec: 50, bw: 24, robust: 0, noise: 15, phase: 0, iters: 300 };
+  let res = null, pending = null, raf = 0;
+  function schedule(kind) {
+    if (kind === 'full') pending = 'full'; else if (!pending) pending = 'clean';
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; const k = pending; pending = null; run(k); });
+  }
+  function bind(id, key, fmt, kind) {
+    const el = $(id), out = $(id + '-out');
+    const upd = () => { state[key] = +el.value; out.textContent = fmt(state[key]); };
+    el.addEventListener('input', () => { upd(); schedule(kind); }); upd();
+  }
+  bind('hours', 'hours', v => v.toFixed(1) + ' h', 'full');
+  bind('dec', 'dec', v => v + '°', 'full');
+  bind('bw', 'bw', v => v ? v + ' MHz' : 'one channel', 'full');
+  bind('robust', 'robust', v => v <= -2 ? 'uniform' : v >= 2 ? 'natural' : v.toFixed(1), 'full');
+  bind('noise', 'noise', v => v + '', 'full');
+  bind('phase', 'phase', v => v + '°', 'full');
+  bind('iters', 'iters', v => v + '', 'clean');
+  $('sky').addEventListener('change', e => { state.sky = e.target.value; schedule('full'); });
+  document.querySelectorAll('input[name=array]').forEach(r => r.addEventListener('change', e => { state.array = e.target.value; schedule('full'); }));
+
+  let timer = 0;
+  const playBtn = $('play');
+  function stopPlay() { clearInterval(timer); timer = 0; playBtn.textContent = '▶ Play'; }
+  playBtn.addEventListener('click', () => {
+    if (timer) { stopPlay(); return; }
+    playBtn.textContent = '■ Stop'; const el = $('hours'); el.value = 0.1; el.dispatchEvent(new Event('input'));
+    timer = setInterval(() => {
+      const v = Math.min(12, +el.value + 0.3); el.value = v; el.dispatchEvent(new Event('input')); if (v >= 12) stopPlay();
+    }, 130);
+  });
+
+  /* ----- drawing ----- */
+  function drawStations() {
+    const cv = $('c-stations'), g = cv.getContext('2d'), S = cv.width, all = state.array === 'all', R = all ? 18 : 4, k = S / 2 / R;
+    g.fillStyle = '#091019'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(255,255,255,.14)'; g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '13px "IBM Plex Mono",monospace'; g.lineWidth = 1;
+    const rings = all ? [5, 10, 15] : [1, 2, 3];
+    rings.forEach(r => { g.beginPath(); g.arc(S / 2, S / 2, r * k, 0, 7); g.stroke(); g.fillText(r + ' km', S / 2 + 4, S / 2 - r * k - 4); });
+    g.beginPath(); g.moveTo(S / 2, 0); g.lineTo(S / 2, S); g.moveTo(0, S / 2); g.lineTo(S, S / 2); g.stroke();
+    const n = all ? 38 : 24;
+    for (let i = 0; i < n; i++) {
+      const s = stations[i]; g.fillStyle = s.core ? '#5cc4dd' : '#ffa066';
+      g.beginPath(); g.arc(S / 2 + s.x * k, S / 2 - s.y * k, all ? 5 : 6, 0, 7); g.fill();
+    }
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('N ↑', 8, 18);
+  }
+  function drawUV() {
+    const c = res.cnt, img = new Float64Array(N * N); let mx = 0;
+    for (let i = 0; i < c.length; i++) if (c[i] > mx) mx = c[i];
+    for (let i = 0; i < c.length; i++) img[i] = c[i] ? 0.28 + 0.72 * Math.log(1 + c[i]) / Math.log(1 + mx) : 0;
+    paint('c-uv', img, 0, 1, 1);
+    const kl = (H * Core.DU / 1000).toFixed(0); $('uv-axis').innerHTML = '<span>−' + kl + ' kλ</span><span>u →</span><span>+' + kl + ' kλ</span>';
+  }
+  function drawBeam() { paint('c-beam', res.beam, -0.15, 0.5, 1); }
+  function drawTruth() { const t = Core.truth(state.sky); let mx = 0; for (let i = 0; i < t.length; i++) if (t[i] > mx) mx = t[i]; paint('c-truth', t, 0, mx, 0.5); }
+  function drawImages() {
+    const cl = Core.clean(res.dirty, res.beam, state.iters, res.fwhm);
+    let mx = 1e-9; for (let i = 0; i < N * N; i++) { mx = Math.max(mx, res.dirty[i], cl.restored[i]); }
+    paint('c-dirty', res.dirty, -0.05 * mx, mx, 0.75);
+    const g = paint('c-clean', cl.restored, -0.05 * mx, mx, 0.75);
+    const r = res.fwhm / 2, cx = 8 + Math.max(r, 5), cy = N - 8 - Math.max(r, 5);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    return cl;
+  }
+  function stats(cl) {
+    const rows = [['Stations', res.nSt], ['Baselines', res.nBase], ['Visibilities', res.M.toLocaleString('en-US')], ['(u,v) cells used', res.filled.toLocaleString('en-US')],
+      ['Beam width', res.fwhmArcsec.toFixed(1) + '″'], ['CLEAN components', cl.nComp]];
+    $('stats').innerHTML = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
+  }
+  function run(kind) {
+    if (kind === 'full' || !res) { res = Core.compute(state); drawStations(); drawUV(); drawBeam(); drawTruth(); }
+    stats(drawImages());
+  }
+  run('full');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawStations);
+})();
+</script></body></html>
