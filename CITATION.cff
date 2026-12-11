@@ -2,6 +2,8 @@ cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 type: software
 title: "LOFAR imaging primer"
+version: 0.1.0
+date-released: "2026-12-11"
 abstract: >-
   An interactive page and a short animation. They explain how LOFAR changes
   visibilities into a radio image. Both tools simplify the physics.
