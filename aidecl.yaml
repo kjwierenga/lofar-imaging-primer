@@ -1,0 +1,75 @@
+# AI declaration for this project. Format: https://ai-declaration.org/
+# See MAKING_OF.md for the full story of what Claude and the human did.
+schema_version: "1.0.0"
+
+project:
+  name: lofar-imaging-primer
+  repository: https://github.com/kjwierenga/lofar-imaging-primer
+  license: "MIT (code), CC-BY-4.0 (text and video)"
+  content_type: software
+
+ai_usage:
+  used: true
+  summary: >-
+    Claude Code wrote the page, the imaging code, the Manim animation, the
+    tests and the first draft of every text. The human set the goal, made the
+    design decisions, and reviewed the results.
+  level: extensive
+  tools:
+    - name: Claude Code
+      vendor: Anthropic
+      type: agent
+      hosting: cloud_vendor
+      purpose:
+        - code_generation
+        - testing
+        - documentation
+        - debugging
+  activities:
+    - code_generation
+    - testing
+    - documentation
+    - debugging
+  ai_proportion:
+    qualitative: mostly_ai
+    ai_generated_percent: 90
+    ai_assisted_percent: 10
+    human_only_percent: 0
+    method: self_reported
+  code_proportion:
+    ai_generated_percent: 90
+    ai_assisted_percent: 10
+    human_only_percent: 0
+    method: self_reported
+    estimation_notes: Estimate by the maintainer from MAKING_OF.md. Not measured.
+  components:
+    - name: lofar-imaging-primer.html
+      description: Interactive page with the imaging engine (Core) and the interface.
+      ai_involvement: Claude wrote all of it. The human reviewed it.
+      tools_used:
+        - Claude Code
+    - name: animation/
+      description: Manim animation, the numerical model (sim.py) and the rendered video.
+      ai_involvement: Claude wrote the code and rendered the video. It checked still frames only.
+      tools_used:
+        - Claude Code
+    - name: README.md and MAKING_OF.md
+      description: Project documentation.
+      ai_involvement: Claude wrote the first drafts. The human edited them.
+      tools_used:
+        - Claude Code
+
+security:
+  review_performed: false
+  known_issues: >-
+    Nobody has checked the facts in the page and the video against LOFAR
+    sources. Examples are the number of stations and the name of the
+    correlator. Claude has not seen the whole video, only still frames.
+    The page was tested in one headless browser only.
+
+declaration:
+  date: "2026-12-11"
+  declared_by: Project maintainer
+  organization: Netherlands eScience Center
+  notes: >-
+    The AI percentages are estimates by the maintainer, not measurements.
