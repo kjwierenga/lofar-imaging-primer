@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this work, please cite it as below."
 type: software
 title: "LOFAR imaging primer"
-version: 0.1.1
+version: 0.1.2
 date-released: "2026-12-18"
 abstract: >-
   An interactive page and a short animation. They explain how LOFAR changes
