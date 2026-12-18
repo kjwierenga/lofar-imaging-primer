@@ -34,6 +34,8 @@ Select the picture to play the video (2 min 36 s, no sound). GitHub opens it in 
 
 ## The interactive page
 
+![The simulator: settings on the left and six screens on the right, from the station map to the clean image](docs/simulator.png)
+
 Open `lofar-imaging-primer.html` in a browser. It needs an internet connection only for the fonts. It works without them.
 
 - Click a step to read what it does.

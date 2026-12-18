@@ -7,7 +7,7 @@ This project uses two licences. Each licence covers one kind of file.
 | Files | Licence | Full text |
 | --- | --- | --- |
 | Code: `lofar-imaging-primer.html`, `animation/lofar_imaging.py`, `animation/sim.py` | MIT | [LICENSE](LICENSE) |
-| Text and video: `README.md`, `MAKING_OF.md`, `animation/lofar_imaging.mp4`, `animation/poster.jpg` | CC BY 4.0 | [LICENSE-CC-BY-4.0.txt](LICENSE-CC-BY-4.0.txt) |
+| Text and video: `README.md`, `MAKING_OF.md`, `animation/lofar_imaging.mp4`, `animation/poster.jpg`, `docs/simulator.png` | CC BY 4.0 | [LICENSE-CC-BY-4.0.txt](LICENSE-CC-BY-4.0.txt) |
 
 ## How to give credit
 
