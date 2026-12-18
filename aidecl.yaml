@@ -6,7 +6,7 @@ project:
   name: lofar-imaging-primer
   repository: https://github.com/kjwierenga/lofar-imaging-primer
   license: "MIT (code), CC-BY-4.0 (text and video)"
-  version: "0.1.0"
+  version: "0.1.1"
   content_type: software
 
 ai_usage:
