@@ -2,6 +2,8 @@
 
 This repository has two teaching tools. They explain how LOFAR changes visibilities into a radio image. Use them to prepare an audience for a talk.
 
+**[Open the live simulator](https://kjwierenga.github.io/lofar-imaging-primer/)**
+
 ## The pipeline in short
 
 1. The sky sends radio waves to the LOFAR stations.
