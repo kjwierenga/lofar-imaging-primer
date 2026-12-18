@@ -1,24 +1,6 @@
 # How LOFAR makes an image
 
-This folder has two teaching tools. They explain how LOFAR changes visibilities into a radio image. Use them to prepare an audience for a talk.
-
-## Watch the animation
-
-https://github.com/user-attachments/assets/588c86ad-a7e3-4e6c-8aaf-65ccc76e287c
-
-Select the picture to play the video (2 min 36 s, no sound). GitHub opens it in its own player.
-
-## Contents
-
-| File | What it is |
-| --- | --- |
-| `lofar-imaging-primer.html` | An interactive page. It shows the pipeline and has a simulator. |
-| `animation/lofar_imaging.mp4` | A short animation (2 min 36 s, 1080p, 30 fps). It has no sound. |
-| `animation/lofar_imaging.py` | The Manim scene that makes the animation. |
-| `animation/sim.py` | A small numerical model. The animation uses it to draw real data. |
-| `animation/requirements.txt` | The Python packages for the animation. |
-| `MAKING_OF.md` | How Claude helped to make the page and the video. |
-| `LICENSE.md` | Which licence covers which file. |
+This repository has two teaching tools. They explain how LOFAR changes visibilities into a radio image. Use them to prepare an audience for a talk.
 
 ## The pipeline in short
 
@@ -32,19 +14,13 @@ Select the picture to play the video (2 min 36 s, no sound). GitHub opens it in 
 8. CLEAN removes the effect of the dirty beam. The result is the clean image.
 9. Self-calibration uses the CLEAN model to calibrate again. Steps 5 to 8 repeat.
 
-## The interactive page
+## Watch the animation
 
-![The simulator: settings on the left and six screens on the right, from the station map to the clean image](docs/simulator.png)
+https://github.com/user-attachments/assets/588c86ad-a7e3-4e6c-8aaf-65ccc76e287c
 
-Open `lofar-imaging-primer.html` in a browser. It needs an internet connection only for the fonts. It works without them.
+The video is 2 min 36 s long and has no sound. The text on the screen is in simple English. The presenter can add the speech. The file is `animation/lofar_imaging.mp4`.
 
-- Click a step to read what it does.
-- Change the settings in the simulator. You can change the sky, the stations, the observing time, the weighting, the noise, the phase errors and the CLEAN iterations.
-- Press Play to see the Earth turn and fill the (u,v) plane.
-
-## The animation
-
-The animation has seven short parts. The text on the screen is in simple English. The presenter can add the speech.
+The animation has seven short parts:
 
 | Part | Time | Idea |
 | --- | --- | --- |
@@ -59,7 +35,41 @@ The animation has seven short parts. The text on the screen is in simple English
 
 The times are approximate.
 
-### Render the animation again
+## Try the interactive page
+
+![The simulator: settings on the left and six screens on the right, from the station map to the clean image](docs/simulator.png)
+
+Open `lofar-imaging-primer.html` in a browser. It needs an internet connection only for the fonts. It works without them.
+
+- Click a step to read what it does.
+- Change the settings in the simulator. You can change the sky, the stations, the observing time, the weighting, the noise, the phase errors and the CLEAN iterations.
+- Press Play to see the Earth turn and fill the (u,v) plane.
+
+## What the tools simplify
+
+- The station layout is made up. It is similar to LOFAR, but it is not the real map.
+- The sky is flat. The model has no w-term and no station beam.
+- Gridding uses the nearest cell. Real imagers use convolution kernels or Image Domain Gridding (IDG).
+- CLEAN is the Högbom version. The clean beam is circular.
+- The animation does not simulate flagging and calibration. It only shows the idea.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `lofar-imaging-primer.html` | An interactive page. It shows the pipeline and has a simulator. |
+| `animation/lofar_imaging.mp4` | The animation (2 min 36 s, 1080p, 30 fps). It has no sound. |
+| `animation/lofar_imaging.py` | The Manim scene that makes the animation. |
+| `animation/sim.py` | A small numerical model. The animation uses it to draw real data. |
+| `animation/requirements.txt` | The Python packages for the animation. |
+| `docs/simulator.png` | A screenshot of the simulator. |
+| `MAKING_OF.md` | How Claude helped to make the page and the video. |
+| `aidecl.yaml` | The declaration of how AI was used in this project. |
+| `CITATION.cff` | How to cite this work. GitHub shows a "Cite this repository" button. |
+| `CLAUDE.md` | Rules for future Claude Code sessions in this project. |
+| `LICENSE.md` | Which licence covers which file. |
+
+## Render the animation again
 
 You need Python 3.10 or newer and `ffmpeg`. You do not need LaTeX.
 
@@ -72,21 +82,13 @@ cd animation
 
 The video appears in `animation/media/videos/lofar_imaging/1080p30/`. Add `-ql` for a fast low-quality preview.
 
-## What the tools simplify
-
-- The station layout is made up. It is similar to LOFAR, but it is not the real map.
-- The sky is flat. The model has no w-term and no station beam.
-- Gridding uses the nearest cell. Real imagers use convolution kernels or Image Domain Gridding (IDG).
-- CLEAN is the Högbom version. The clean beam is circular.
-- The animation does not simulate flagging and calibration. It only shows the idea.
-
-## Licence
-
-The code uses the MIT licence. The text and the video use CC BY 4.0. See [LICENSE.md](LICENSE.md) for details.
-
 ## Read more
 
 - [LOFAR School 2021: wide-field imaging](https://www.astron.nl/lofarschool2021/Documents/T3_Wide_fielf_imaging.pdf)
 - [LOFAR School 2016: Offringa on WSClean](https://www.astron.nl/lofarschool2016/Documents/Wednesday/Offringa.pdf)
 - [LoLSS I: survey description](https://arxiv.org/abs/2102.09238)
 - [A graphical tool for demonstrating radio interferometry](https://arxiv.org/abs/1211.0228)
+
+## Licence
+
+The code uses the MIT licence. The text and the video use CC BY 4.0. See [LICENSE.md](LICENSE.md) for details.
