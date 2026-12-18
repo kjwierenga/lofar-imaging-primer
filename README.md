@@ -84,8 +84,8 @@ The video appears in `animation/media/videos/lofar_imaging/1080p30/`. Add `-ql` 
 
 ## Read more
 
-- [LOFAR School 2021: wide-field imaging](https://www.astron.nl/lofarschool2021/Documents/T3_Wide_fielf_imaging.pdf)
-- [LOFAR School 2016: Offringa on WSClean](https://www.astron.nl/lofarschool2016/Documents/Wednesday/Offringa.pdf)
+- [LOFAR School 2021: wide-field imaging (archived copy)](https://web.archive.org/web/20240330053126/https://www.astron.nl/lofarschool2021/Documents/T3_Wide_fielf_imaging.pdf)
+- [LOFAR School 2016: Offringa on WSClean (archived copy)](https://web.archive.org/web/20171206004407/http://www.astron.nl/lofarschool2016/Documents/Wednesday/Offringa.pdf)
 - [LoLSS I: survey description](https://arxiv.org/abs/2102.09238)
 - [A graphical tool for demonstrating radio interferometry](https://arxiv.org/abs/1211.0228)
 
