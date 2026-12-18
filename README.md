@@ -39,7 +39,7 @@ The times are approximate.
 
 ![The simulator: settings on the left and six screens on the right, from the station map to the clean image](docs/simulator.png)
 
-Open `lofar-imaging-primer.html` in a browser. It needs an internet connection only for the fonts. It works without them.
+Open the [live page](https://kjwierenga.github.io/lofar-imaging-primer/), or open `index.html` in a browser. It needs an internet connection only for the fonts. It works without them.
 
 - Click a step to read what it does.
 - Change the settings in the simulator. You can change the sky, the stations, the observing time, the weighting, the noise, the phase errors and the CLEAN iterations.
@@ -57,7 +57,7 @@ Open `lofar-imaging-primer.html` in a browser. It needs an internet connection o
 
 | File | What it is |
 | --- | --- |
-| `lofar-imaging-primer.html` | An interactive page. It shows the pipeline and has a simulator. |
+| `index.html` | An interactive page. It shows the pipeline and has a simulator. |
 | `animation/lofar_imaging.mp4` | The animation (2 min 36 s, 1080p, 30 fps). It has no sound. |
 | `animation/lofar_imaging.py` | The Manim scene that makes the animation. |
 | `animation/sim.py` | A small numerical model. The animation uses it to draw real data. |

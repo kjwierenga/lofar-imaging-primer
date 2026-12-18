@@ -6,7 +6,7 @@ This project teaches how LOFAR changes visibilities into a radio image. It has a
 
 See the README for the file table. Two points that it does not make:
 
-- `lofar-imaging-primer.html` is the whole page in one file: CSS, imaging code (`Core`) and interface code. There is no build step. Edit this file directly.
+- `index.html` is the whole page in one file: CSS, imaging code (`Core`) and interface code. There is no build step. Edit this file directly.
 - The page loads `animation/lofar_imaging.mp4` and `animation/poster.jpg` by relative path.
 
 ## Rules that keep the two tools consistent
@@ -34,4 +34,6 @@ Test the imaging code without a browser: put the `Core` block in a file and `req
 
 ## Published copy
 
-The page is also a private Claude artifact (slug `63b62534-e4d2-40a3-8689-eee2c69ca63d`). To update it, publish `lofar-imaging-primer.html` as `index.html`. Keep the other files at their relative paths: `animation/lofar_imaging.mp4`, `animation/poster.jpg`, `MAKING_OF.md`, `LICENSE.md`, `LICENSE` and `LICENSE-CC-BY-4.0.txt`. The local files must match the published ones before you publish.
+GitHub Pages serves the `main` branch from the repository root: https://kjwierenga.github.io/lofar-imaging-primer/. The page is `index.html`. Every file in the repository is also served at its path, so do not add secrets or private notes to this repository. A push to `main` updates the site in about a minute.
+
+The old Claude artifact was removed. Do not publish the page there again.

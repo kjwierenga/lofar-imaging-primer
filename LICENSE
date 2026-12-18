@@ -3,7 +3,7 @@ MIT License
 Copyright (c) 2026 Netherlands eScience Center
 
 This licence covers the source code in this repository:
-lofar-imaging-primer.html, animation/lofar_imaging.py and animation/sim.py.
+index.html, animation/lofar_imaging.py and animation/sim.py.
 The text and the video use a different licence. See LICENSE.md.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

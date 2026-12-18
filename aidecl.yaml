@@ -44,7 +44,7 @@ ai_usage:
     method: self_reported
     estimation_notes: Estimate by the maintainer from MAKING_OF.md. Not measured.
   components:
-    - name: lofar-imaging-primer.html
+    - name: index.html
       description: Interactive page with the imaging engine (Core) and the interface.
       ai_involvement: Claude wrote all of it. The human reviewed it.
       tools_used:
