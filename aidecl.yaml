@@ -20,6 +20,7 @@ ai_usage:
     - name: Claude Code
       vendor: Anthropic
       type: agent
+      model: Claude Sonnet 5.5 (claude-sonnet-5-5), and Claude Opus 5.5 (claude-opus-5-5) in a few turns
       hosting: cloud_vendor
       purpose:
         - code_generation

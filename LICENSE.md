@@ -9,6 +9,12 @@ This project uses two licences. Each licence covers one kind of file.
 | Code: `index.html`, `animation/lofar_imaging.py`, `animation/sim.py` | MIT | [LICENSE](LICENSE) |
 | Text and video: `README.md`, `MAKING_OF.md`, `animation/lofar_imaging.mp4`, `animation/poster.jpg`, `docs/simulator.png` | CC BY 4.0 | [LICENSE-CC-BY-4.0.txt](LICENSE-CC-BY-4.0.txt) |
 
+The file [LICENSE](LICENSE) holds the plain MIT text. This file says which files each licence covers.
+
+## Scope of the licences
+
+Claude Code wrote most of this project. See [MAKING_OF.md](MAKING_OF.md) and [aidecl.yaml](aidecl.yaml). Copyright may not exist in the parts that an AI tool generated without enough human authorship. The licences apply to the extent that copyright subsists in the files. The warranty disclaimer applies in all cases.
+
 ## How to give credit
 
 For the code, keep the copyright notice and the MIT text.

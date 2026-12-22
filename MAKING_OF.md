@@ -2,6 +2,10 @@
 
 This file explains how Claude Code (Claude) helped to make the demo page and the video. It is honest about what Claude did, what the human did, and what nobody checked.
 
+## Models used
+
+Claude Code ran with Claude Sonnet 5.5 (`claude-sonnet-5-5`) for almost all turns. Claude Opus 5.5 (`claude-opus-5-5`) answered a few turns. This comes from the saved session logs of the later work on the repository. The logs of the first sessions are not available, so the model for the first page and the video is not recorded.
+
 ## Who did what
 
 The human set the goal and made the decisions:
